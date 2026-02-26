@@ -1,0 +1,4 @@
+--patch-module
+com.musicplayer=_
+--add-reads
+com.musicplayer=ALL-UNNAMED

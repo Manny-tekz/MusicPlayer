@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.musicplayer.controller.MainController"
+            fx:id="rootPane"
+            minWidth="820" minHeight="520"
+            styleClass="root-pane">
+
+    <!-- ===================================================================
+         TOP — Menu bar + Toolbar
+         =================================================================== -->
+    <top>
+        <VBox>
+            <MenuBar styleClass="menu-bar">
+                <Menu text="File">
+                    <MenuItem text="Add Files…"       onAction="#onOpenFiles"    accelerator="Ctrl+O"/>
+                    <MenuItem text="Add Folder…"      onAction="#onOpenFolder"   accelerator="Ctrl+D"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem text="Save Playlist…"   onAction="#onSavePlaylist" accelerator="Ctrl+S"/>
+                    <MenuItem text="Load Playlist…"   onAction="#onLoadPlaylist" accelerator="Ctrl+L"/>
+                    <MenuItem text="Export as M3U…"   onAction="#onExportM3U"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem text="Exit"             onAction="#onExit"         accelerator="Ctrl+Q"/>
+                </Menu>
+                <Menu text="Playlist">
+                    <MenuItem text="All Songs (Library)" onAction="#onShowAllSongs"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem text="Clear Playlist"      onAction="#onClearPlaylist"/>
+                </Menu>
+                <Menu text="Help">
+                    <MenuItem text="About"            onAction="#onAbout"/>
+                </Menu>
+            </MenuBar>
+
+            <!-- Toolbar row -->
+            <HBox styleClass="toolbar" alignment="CENTER_LEFT" spacing="8">
+                <padding><Insets top="6" right="12" bottom="6" left="12"/></padding>
+                <Button text="＋ Files"  onAction="#onOpenFiles"  styleClass="toolbar-btn"/>
+                <Button text="📁 Folder" onAction="#onOpenFolder" styleClass="toolbar-btn"/>
+                <Separator orientation="VERTICAL" prefHeight="24"/>
+                <Button text="💾 Save"  onAction="#onSavePlaylist" styleClass="toolbar-btn"/>
+                <Button text="📂 Load"  onAction="#onLoadPlaylist" styleClass="toolbar-btn"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <!-- Search -->
+                <TextField fx:id="searchField" promptText="🔍  Search tracks…"
+                           prefWidth="200" styleClass="search-field"/>
+                <Separator orientation="VERTICAL" prefHeight="24"/>
+                <!-- Theme toggle -->
+                <ToggleButton fx:id="themeToggle" text="🌙"
+                              onAction="#onThemeToggle" styleClass="theme-btn">
+                    <tooltip><Tooltip text="Toggle dark / light theme"/></tooltip>
+                </ToggleButton>
+            </HBox>
+
+            <!-- Loading progress bar (hidden when idle) -->
+            <ProgressBar fx:id="loadingBar" prefWidth="1e6" prefHeight="3"
+                         visible="false" styleClass="loading-bar"/>
+        </VBox>
+    </top>
+
+    <!-- ===================================================================
+         LEFT — Playlist panel
+         =================================================================== -->
+    <left>
+        <VBox styleClass="playlist-panel" prefWidth="280" minWidth="220">
+            <!-- Header -->
+            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="panel-header">
+                <padding><Insets top="10" right="12" bottom="10" left="12"/></padding>
+                <Label fx:id="playlistNameLabel" text="My Playlist" styleClass="panel-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="trackCountLabel"   text="0 tracks"   styleClass="track-count-label"/>
+                <Button fx:id="deleteTrackButton" text="🗑" onAction="#onDeleteSelected"
+                        styleClass="delete-btn" disable="true">
+                    <tooltip><Tooltip text="Delete selected track (Del)"/></tooltip>
+                </Button>
+            </HBox>
+
+            <!-- Track list -->
+            <ListView fx:id="trackListView" styleClass="track-list"
+                      VBox.vgrow="ALWAYS"/>
+        </VBox>
+    </left>
+
+    <!-- ===================================================================
+         CENTER — Now-playing card
+         =================================================================== -->
+    <center>
+        <VBox fx:id="nowPlayingVBox" alignment="TOP_CENTER" spacing="0" styleClass="now-playing-panel">
+            <padding><Insets top="24" right="24" bottom="8" left="24"/></padding>
+
+            <!-- Album art (SpinningDiscPane injected here at runtime) -->
+            <StackPane fx:id="albumArtFrame" styleClass="album-art-frame" alignment="CENTER">
+                <ImageView fx:id="albumArtView" fitWidth="220" fitHeight="220"
+                           preserveRatio="true" smooth="true" styleClass="album-art" visible="false"/>
+            </StackPane>
+
+            <VBox.margin><Insets top="20"/></VBox.margin>
+
+            <!-- Track info -->
+            <Label fx:id="nowTitleLabel"  text="No track selected" styleClass="now-title"
+                   wrapText="true" alignment="CENTER"/>
+            <Label fx:id="nowArtistLabel" text=""                   styleClass="now-artist"
+                   wrapText="true" alignment="CENTER"/>
+            <Label fx:id="nowAlbumLabel"  text=""                   styleClass="now-album"
+                   wrapText="true" alignment="CENTER"/>
+
+            <VBox.margin><Insets top="8"/></VBox.margin>
+
+            <!-- Progress / seek row -->
+            <HBox alignment="CENTER" spacing="10">
+                <VBox.margin><Insets top="16"/></VBox.margin>
+                <Label fx:id="currentTimeLabel" text="0:00" styleClass="time-label"/>
+                <Slider fx:id="seekSlider" HBox.hgrow="ALWAYS" min="0" max="100"
+                        styleClass="seek-slider"/>
+                <Label fx:id="totalTimeLabel"   text="0:00" styleClass="time-label"/>
+            </HBox>
+
+            <!-- Equalizer panel -->
+            <TitledPane text="Equalizer" collapsible="true" expanded="false"
+                        styleClass="eq-pane">
+                <VBox.margin><Insets top="12"/></VBox.margin>
+                <HBox alignment="CENTER" spacing="20">
+                    <padding><Insets top="8" bottom="8"/></padding>
+
+                    <VBox alignment="CENTER" spacing="4">
+                        <Slider fx:id="bassSlider"   orientation="VERTICAL" min="-24" max="24"
+                                prefHeight="90" styleClass="eq-slider"/>
+                        <Label fx:id="bassValueLabel"  text="+0 dB" styleClass="eq-label"/>
+                        <Label text="Bass" styleClass="eq-band-label"/>
+                    </VBox>
+                    <VBox alignment="CENTER" spacing="4">
+                        <Slider fx:id="midSlider"    orientation="VERTICAL" min="-24" max="24"
+                                prefHeight="90" styleClass="eq-slider"/>
+                        <Label fx:id="midValueLabel"   text="+0 dB" styleClass="eq-label"/>
+                        <Label text="Mid"  styleClass="eq-band-label"/>
+                    </VBox>
+                    <VBox alignment="CENTER" spacing="4">
+                        <Slider fx:id="trebleSlider" orientation="VERTICAL" min="-24" max="24"
+                                prefHeight="90" styleClass="eq-slider"/>
+                        <Label fx:id="trebleValueLabel" text="+0 dB" styleClass="eq-label"/>
+                        <Label text="Treble" styleClass="eq-band-label"/>
+                    </VBox>
+                </HBox>
+            </TitledPane>
+
+            <Region VBox.vgrow="ALWAYS"/>
+        </VBox>
+    </center>
+
+    <!-- ===================================================================
+         BOTTOM — Playback controls + volume
+         =================================================================== -->
+    <bottom>
+        <VBox styleClass="controls-bar">
+            <padding><Insets top="10" right="16" bottom="14" left="16"/></padding>
+
+            <!-- Playback buttons row -->
+            <HBox alignment="CENTER" spacing="12">
+                <ToggleButton fx:id="shuffleButton" text="⇌" onAction="#onShuffleToggle"
+                              styleClass="icon-btn">
+                    <tooltip><Tooltip text="Shuffle"/></tooltip>
+                </ToggleButton>
+                <Button fx:id="prevButton"      text="⏮" onAction="#onPrevious"
+                        styleClass="control-btn"/>
+                <Button fx:id="playPauseButton" text="▶" onAction="#onPlayPause"
+                        styleClass="play-btn"/>
+                <Button fx:id="stopButton"      text="⏹" onAction="#onStop"
+                        styleClass="control-btn"/>
+                <Button fx:id="nextButton"      text="⏭" onAction="#onNext"
+                        styleClass="control-btn"/>
+                <ToggleButton fx:id="repeatButton" text="↻" onAction="#onRepeatToggle"
+                              styleClass="icon-btn">
+                    <tooltip><Tooltip text="Repeat"/></tooltip>
+                </ToggleButton>
+
+                <Separator orientation="VERTICAL" prefHeight="28"/>
+
+                <!-- Volume + Mute -->
+                <Button fx:id="muteButton" text="🔊" onAction="#onMuteToggle"
+                        styleClass="icon-btn" style="-fx-opacity:1.0;">
+                    <tooltip><Tooltip text="Mute / Unmute (M)"/></tooltip>
+                </Button>
+                <Slider fx:id="volumeSlider" min="0" max="100" value="70"
+                        prefWidth="110" styleClass="volume-slider"/>
+                <Label text="🔊" styleClass="vol-icon"/>
+            </HBox>
+
+            <!-- Status bar -->
+            <HBox alignment="CENTER_LEFT">
+                <VBox.margin><Insets top="6"/></VBox.margin>
+                <Label fx:id="statusLabel" text="Ready" styleClass="status-label"/>
+            </HBox>
+        </VBox>
+    </bottom>
+
+</BorderPane>

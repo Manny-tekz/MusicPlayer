@@ -1,0 +1,48 @@
+name: Build Music Player V2
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    name: Build & Test (Java 17)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      # JavaFX Media requires native libraries (GStreamer).
+      # Install headless dependencies for the CI runner.
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libgl1 libgtk-3-0 libgstreamer1.0-0 \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            xvfb
+
+      - name: Build with Maven (skip tests requiring a display)
+        # Unit tests don't need JavaFX; integration tests that open windows
+        # would need Xvfb and extra configuration — skip them in CI.
+        run: mvn clean package -B
+
+      - name: Run unit tests
+        run: mvn test -B
+
+      - name: Upload the fat JAR as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: musicplayer-jar
+          path: target/musicplayer-*-jar-with-dependencies.jar
+          if-no-files-found: warn
